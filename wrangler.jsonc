@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "volontari",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-18",
+  "compatibility_flags": ["temporal"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "volontari",
+      "database_id": "4e66d27d-7168-40e8-a4a1-b2ff82a78b23",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "triggers": {
+    "crons": ["*/15 * * * *"],
+  },
+}
