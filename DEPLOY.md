@@ -10,7 +10,7 @@ Il piano è quello gratuito: un Worker, un database D1 e un Cron Trigger. Non si
 npm run release:check
 ```
 
-Il comando esegue il controllo dei tipi, ESLint, i test, la build di produzione e `node scripts/phase8-checks.ts`. L'ultimo passaggio:
+Il comando esegue il controllo dei tipi, ESLint, i test, la build di produzione e `node scripts/phase8-checks.ts`. La build di Cloudflare deve usare Node 22: `.node-version` e `engines` lo impongono, perché Node 24 fa passare a lightningcss il CSS di Tailwind ancora con `@theme`. L'ultimo passaggio:
 
 - legge `wrangler.jsonc` e rifiuta binding a pagamento, variabili in chiaro e un cron diverso da ogni 15 minuti;
 - verifica che `.dev.vars` e `dist/` siano ignorati e che `.env.example` non contenga segreti;
