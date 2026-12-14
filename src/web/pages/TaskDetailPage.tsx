@@ -13,13 +13,8 @@ import {
   primaryButton,
   secondaryButton,
 } from '../components/Field';
-import {
-  CHECKLIST_OUTCOME_LABEL,
-  CHECKLIST_RUN_LABEL,
-  TASK_ACTION_LABEL,
-  TASK_PRIORITY_LABEL,
-  TASK_STATUS_LABEL,
-} from '../labels';
+import { ChecklistOutcomeBadge, ChecklistRunBadge, TaskBadges } from '../components/Badge';
+import { TASK_ACTION_LABEL, TASK_PRIORITY_LABEL } from '../labels';
 import { useSession } from '../session';
 import { formatLocalDate, formatRome, isoToRomeInput, romeInputToIso } from '../time';
 
@@ -71,17 +66,19 @@ export function TaskDetailPage() {
       {task.isError ? <Banner message={errorMessage(task.error)} /> : null}
       {task.data && session.data ? (
         <article className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
-          <div>
+          <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">{task.data.title}</h1>
-            <p className="mt-1 text-sm text-muted">
-              {task.data.groupName} · {TASK_STATUS_LABEL[task.data.status]} ·{' '}
-              {TASK_PRIORITY_LABEL[task.data.priority]}
+            <TaskBadges
+              status={task.data.status}
+              priority={task.data.priority}
+              dueAt={task.data.dueAt}
+            />
+            <p className="text-sm text-muted">
+              {task.data.groupName}
+              {task.data.dueAt ? ` · ${formatRome(task.data.dueAt)}` : ' · Nessuna scadenza'}
             </p>
           </div>
-          <p>{task.data.description ?? 'Nessuna descrizione.'}</p>
-          <p className="text-sm text-muted">
-            {task.data.dueAt ? `Scadenza ${formatRome(task.data.dueAt)}` : 'Nessuna scadenza'}
-          </p>
+          {task.data.description ? <p>{task.data.description}</p> : null}
           <p className="text-sm">
             {task.data.assignees.length > 0
               ? `Assegnata a ${task.data.assignees.map((person) => person.fullName).join(', ')}`
@@ -109,13 +106,18 @@ export function TaskDetailPage() {
                     key={checklist.templateId}
                     className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
+                    <div className="flex flex-col gap-1">
                       <p className="font-medium">{checklist.title}</p>
-                      <p className="text-sm text-muted">
-                        {checklist.run
-                          ? `${CHECKLIST_RUN_LABEL[checklist.run.status]}${checklist.run.outcome ? ` · ${CHECKLIST_OUTCOME_LABEL[checklist.run.outcome]}` : ''}`
-                          : 'Non ancora avviata'}
-                      </p>
+                      {checklist.run ? (
+                        <span className="flex flex-wrap gap-1.5">
+                          <ChecklistRunBadge status={checklist.run.status} />
+                          {checklist.run.outcome ? (
+                            <ChecklistOutcomeBadge outcome={checklist.run.outcome} />
+                          ) : null}
+                        </span>
+                      ) : (
+                        <p className="text-sm text-muted">Non ancora avviata</p>
+                      )}
                     </div>
                     {checklist.run ? (
                       <Link

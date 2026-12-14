@@ -11,7 +11,8 @@ import type {
 import type { TaskPriority } from '../../shared/tasks';
 import { api, errorMessage } from '../api';
 import { Banner, Field, SelectField, primaryButton, secondaryButton } from '../components/Field';
-import { TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from '../labels';
+import { Badge, TaskBadges } from '../components/Badge';
+import { Modal } from '../components/Modal';
 import { useSession } from '../session';
 import { formatLocalDate } from '../time';
 
@@ -130,12 +131,12 @@ export function CalendarPage() {
                 <li key={item.id}>
                   <Link
                     to={`/attivita/${item.id}`}
-                    className="flex min-h-11 flex-col gap-1 rounded-2xl border border-line bg-surface p-4"
+                    className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
                   >
                     <span className="font-medium">{item.title}</span>
+                    <TaskBadges status={item.status} priority={item.priority} dueAt={item.dueAt} />
                     <span className="text-sm text-muted">
-                      {romeTime(item.dueAt)} · {item.groupName} · {TASK_STATUS_LABEL[item.status]} ·{' '}
-                      {TASK_PRIORITY_LABEL[item.priority]}
+                      {romeTime(item.dueAt)} · {item.groupName}
                     </span>
                   </Link>
                 </li>
@@ -189,56 +190,74 @@ function Rules() {
           {formOpen ? 'Annulla' : 'Nuova regola'}
         </button>
       </div>
-      {formOpen ? (
+      {creating ? (
+        <Modal
+          label="Nuova regola"
+          onClose={() => {
+            setCreating(false);
+          }}
+        >
+          <RuleForm
+            key={`new-${draftKey}`}
+            rule={null}
+            onSaved={async () => {
+              setCreating(false);
+              setDraftKey((current) => current + 1);
+              await refresh();
+            }}
+            onCancel={() => {
+              setCreating(false);
+            }}
+          />
+        </Modal>
+      ) : null}
+      {editing ? (
         <RuleForm
-          key={editing?.id ?? `new-${draftKey}`}
+          key={editing.id}
           rule={editing}
           onSaved={async () => {
             setEditing(null);
-            setCreating(false);
             setDraftKey((current) => current + 1);
             await refresh();
           }}
           onCancel={() => {
             setEditing(null);
-            setCreating(false);
           }}
         />
-      ) : (
-        <>
-          {rules.isPending ? <p className="text-muted">Caricamento delle regole…</p> : null}
-          {rules.isError ? <Banner message={errorMessage(rules.error)} /> : null}
-          {rules.data && rules.data.items.length === 0 ? (
-            <p className="text-sm text-muted">Nessuna regola.</p>
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {rules.data?.items.map((rule) => (
-              <li key={rule.id} className="rounded-2xl border border-line bg-surface p-4">
-                <div className="flex flex-col gap-1">
-                  <span className="font-medium">{rule.title}</span>
-                  <span className="text-sm text-muted">
-                    {rule.groupName} · {frequencyLabel(rule)} · {rule.localTime}
-                    {rule.suspendedAt ? ' · Sospesa' : ''}
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    onClick={() => {
-                      setCreating(false);
-                      setEditing(rule);
-                    }}
-                  >
-                    Modifica
-                  </button>
-                  <RuleState rule={rule} onChanged={refresh} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      ) : null}
+      {rules.isPending ? <p className="text-muted">Caricamento delle regole…</p> : null}
+      {rules.isError ? <Banner message={errorMessage(rules.error)} /> : null}
+      {rules.data && rules.data.items.length === 0 ? (
+        <p className="text-sm text-muted">Nessuna regola.</p>
+      ) : null}
+      <ul className="flex flex-col gap-3">
+        {rules.data?.items.map((rule) => (
+          <li key={rule.id} className="rounded-2xl border border-line bg-surface p-4">
+            <div className="flex flex-col gap-2">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{rule.title}</span>
+                {rule.suspendedAt ? <Badge tone="warning">Sospesa</Badge> : null}
+              </span>
+              <span className="text-sm text-muted">
+                {rule.groupName} · {frequencyLabel(rule)} · {rule.localTime}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => {
+                  setCreating(false);
+                  setEditing(rule);
+                }}
+              >
+                Modifica
+              </button>
+              <RuleState rule={rule} onChanged={refresh} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

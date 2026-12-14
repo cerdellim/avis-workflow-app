@@ -14,6 +14,7 @@ import { ApiError } from '../shared/errors';
 import type {
   ChecklistListQuery,
   CreateChecklistInput,
+  RunListQuery,
   PatchChecklistInput,
   PatchChecklistItemInput,
   StartChecklistRunInput,
@@ -231,7 +232,10 @@ export async function updateTemplate(
   return readTemplate(db, actor, current.id);
 }
 
-export async function listRuns(c: Context<AppEnv>): Promise<{ items: ChecklistRunSummary[] }> {
+export async function listRuns(
+  c: Context<AppEnv>,
+  query: RunListQuery = {},
+): Promise<{ items: ChecklistRunSummary[] }> {
   const user = await requireUser(c);
   if (user.role !== 'admin' && user.groups.length === 0) {
     return { items: [] };
@@ -248,6 +252,13 @@ export async function listRuns(c: Context<AppEnv>): Promise<{ items: ChecklistRu
       `(r.started_by = ? OR r.task_id IN (SELECT task_id FROM task_assignees WHERE user_id = ?))`,
     );
     binds.push(user.id, user.id);
+  }
+  if (query.scope === 'mine') {
+    where.push('r.started_by = ?');
+    where.push("r.status = 'in_progress'");
+    binds.push(user.id);
+  } else if (query.scope === 'active') {
+    where.push("r.status = 'in_progress'");
   }
   const rows = await c.env.DB.prepare(
     `SELECT ${RUN_COLUMNS}

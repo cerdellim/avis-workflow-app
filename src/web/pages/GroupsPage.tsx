@@ -10,6 +10,7 @@ import {
   type PatchGroupInput,
 } from '../../shared/schemas';
 import { api, errorMessage } from '../api';
+import { Modal } from '../components/Modal';
 import {
   Banner,
   Field,
@@ -18,7 +19,7 @@ import {
   primaryButton,
   secondaryButton,
 } from '../components/Field';
-import { GROUP_STATUS_LABEL } from '../labels';
+import { GroupStatusBadge } from '../components/Badge';
 
 export function GroupsPage() {
   const queryClient = useQueryClient();
@@ -59,59 +60,58 @@ export function GroupsPage() {
         </button>
       </div>
       {creating ? (
-        <form
-          className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
-          noValidate
-          onSubmit={(event) => {
-            void form.handleSubmit(async (values) => {
-              setFormError(null);
-              try {
-                await api('/api/groups', { method: 'POST', body: values });
-                form.reset();
-                setCreating(false);
-                await queryClient.invalidateQueries({ queryKey: ['groups'] });
-              } catch (error) {
-                setFormError(errorMessage(error));
-              }
-            })(event);
-          }}
-        >
-          <h2 className="text-lg font-semibold">Nuovo gruppo</h2>
-          <Banner message={formError} />
-          <Field
-            id="group-name"
-            label="Nome"
-            error={form.formState.errors.name?.message}
-            {...form.register('name')}
-          />
-          <Field
-            id="group-description"
-            label="Descrizione"
-            error={form.formState.errors.description?.message}
-            {...form.register('description')}
-          />
-          <button type="submit" className={primaryButton} disabled={form.formState.isSubmitting}>
-            Crea il gruppo
-          </button>
-        </form>
-      ) : (
-        <>
-          {groups.isPending ? <p className="text-muted">Caricamento dei gruppi…</p> : null}
-          {groups.isError ? <Banner message={errorMessage(groups.error)} /> : null}
-          {groups.data && groups.data.items.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
-              Non ci sono gruppi. Creane uno per organizzare le persone.
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {groups.data?.items.map((group) => (
-              <li key={group.id}>
-                <GroupCard group={group} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        <Modal label="Nuovo gruppo" onClose={() => setCreating(false)}>
+          <form
+            className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
+            noValidate
+            onSubmit={(event) => {
+              void form.handleSubmit(async (values) => {
+                setFormError(null);
+                try {
+                  await api('/api/groups', { method: 'POST', body: values });
+                  form.reset();
+                  setCreating(false);
+                  await queryClient.invalidateQueries({ queryKey: ['groups'] });
+                } catch (error) {
+                  setFormError(errorMessage(error));
+                }
+              })(event);
+            }}
+          >
+            <h2 className="text-lg font-semibold">Nuovo gruppo</h2>
+            <Banner message={formError} />
+            <Field
+              id="group-name"
+              label="Nome"
+              error={form.formState.errors.name?.message}
+              {...form.register('name')}
+            />
+            <Field
+              id="group-description"
+              label="Descrizione"
+              error={form.formState.errors.description?.message}
+              {...form.register('description')}
+            />
+            <button type="submit" className={primaryButton} disabled={form.formState.isSubmitting}>
+              Crea il gruppo
+            </button>
+          </form>
+        </Modal>
+      ) : null}
+      {groups.isPending ? <p className="text-muted">Caricamento dei gruppi…</p> : null}
+      {groups.isError ? <Banner message={errorMessage(groups.error)} /> : null}
+      {groups.data && groups.data.items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
+          Non ci sono gruppi. Creane uno per organizzare le persone.
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-3">
+        {groups.data?.items.map((group) => (
+          <li key={group.id}>
+            <GroupCard group={group} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -135,10 +135,12 @@ function GroupCard({ group }: { group: GroupRecord }) {
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <div>
-        <h2 className="text-lg font-semibold">{group.name}</h2>
-        <p className="text-sm text-muted">{GROUP_STATUS_LABEL[group.status]}</p>
-        {group.description ? <p className="mt-1">{group.description}</p> : null}
+      <div className="flex flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">{group.name}</h2>
+          <GroupStatusBadge status={group.status} />
+        </span>
+        {group.description ? <p>{group.description}</p> : null}
       </div>
       <Banner message={error} />
       <Note message={message} />

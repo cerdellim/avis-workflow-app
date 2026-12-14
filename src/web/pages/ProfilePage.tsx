@@ -19,7 +19,8 @@ import {
   primaryButton,
   secondaryButton,
 } from '../components/Field';
-import { GROUP_STATUS_LABEL, ROLE_LABEL } from '../labels';
+import { GroupStatusBadge } from '../components/Badge';
+import { ROLE_LABEL } from '../labels';
 import { useSession } from '../session';
 
 export function ProfilePage() {
@@ -61,8 +62,9 @@ function ProfileEditor({ profile }: { profile: Profile }) {
         {profile.groups.length > 0 ? (
           <ul className="mt-2 flex flex-col gap-1">
             {profile.groups.map((group) => (
-              <li key={group.id}>
-                {group.name} · {GROUP_STATUS_LABEL[group.status]}
+              <li key={group.id} className="flex flex-wrap items-center gap-2">
+                <span>{group.name}</span>
+                <GroupStatusBadge status={group.status} />
               </li>
             ))}
           </ul>
@@ -172,8 +174,8 @@ function ProfileEditor({ profile }: { profile: Profile }) {
       <article className="rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-lg font-semibold">Notifiche sul telefono</h2>
         <p className="mt-2 text-sm text-muted">
-          Su iPhone le notifiche push arrivano solo se aggiungi Avis Berceto alla schermata Home e apri
-          l'app dall'icona, con iOS 16.4 o successivo. Se neghi il permesso, l'app continua a
+          Su iPhone le notifiche push arrivano solo se aggiungi Avis Berceto alla schermata Home e
+          apri l'app dall'icona, con iOS 16.4 o successivo. Se neghi il permesso, l'app continua a
           funzionare e le notifiche restano nell'elenco.
         </p>
         <Link to="/notifiche" className={`${secondaryButton} mt-4`}>

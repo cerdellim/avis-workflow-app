@@ -67,53 +67,60 @@ export function HomePage() {
           groupTitle={session.data?.role === 'admin' ? 'Tutti i gruppi' : 'I tuoi gruppi'}
         />
       ) : null}
-      <p>
-        <Link to="/attivita" className="font-medium text-brand-strong">
-          Vai alle attività
-        </Link>
-      </p>
-      <article className="rounded-2xl border border-line bg-surface p-4">
-        <h2 className="text-lg font-semibold">Stato del servizio</h2>
-        {health.isPending ? <p className="mt-2 text-muted">Caricamento dello stato…</p> : null}
-        {health.isError ? (
-          <div className="mt-2 flex flex-col items-start gap-3" role="alert">
-            <p>Il servizio non risponde. Controlla la connessione e riprova.</p>
-            <button
-              type="button"
-              className="rounded-lg bg-brand px-4 py-2 font-medium text-white"
-              onClick={() => {
-                void health.refetch();
-              }}
-            >
-              Riprova
-            </button>
-          </div>
-        ) : null}
-        {health.data ? <p className="mt-2">Servizio attivo. Database collegato.</p> : null}
-      </article>
+      {health.isError || (health.data && health.data.status !== 'ok') ? (
+        <article className="rounded-2xl border border-line bg-surface p-4">
+          <h2 className="text-lg font-semibold">Stato del servizio</h2>
+          {health.isError ? (
+            <div className="mt-2 flex flex-col items-start gap-3" role="alert">
+              <p>Il servizio non risponde. Controlla la connessione e riprova.</p>
+              <button
+                type="button"
+                className="rounded-lg bg-brand px-4 py-2 font-medium text-white"
+                onClick={() => {
+                  void health.refetch();
+                }}
+              >
+                Riprova
+              </button>
+            </div>
+          ) : (
+            <p className="mt-2">Il servizio risponde, ma il database non è disponibile.</p>
+          )}
+        </article>
+      ) : null}
     </section>
   );
 }
 
+function countTone(value: number, quiet = false): string {
+  if (quiet || value === 0) {
+    return 'border-line bg-canvas';
+  }
+  if (value <= 3) {
+    return 'border-green-800 bg-green-50';
+  }
+  if (value <= 6) {
+    return 'border-amber-700 bg-amber-50';
+  }
+  return 'border-red-900 bg-red-50';
+}
+
 function DashboardView({ data, groupTitle }: { data: Dashboard; groupTitle: string }) {
   const personal = [
-    ['Assegnate a te', data.personal.assignedOpen],
-    ['Da prendere in carico', data.personal.claimable],
-    ['Urgenti aperte', data.personal.urgentOpen],
-    ['Scadute', data.personal.overdue],
-    ['In scadenza', data.personal.dueSoon],
-    ['Checklist aperte', data.personal.openChecklists],
+    ['Assegnate a te', data.personal.assignedOpen, '/attivita?bucket=assigned'],
+    ['Da prendere in carico', data.personal.claimable, '/attivita?bucket=claimable'],
+    ['Urgenti aperte', data.personal.urgentOpen, '/attivita?bucket=urgent'],
+    ['Scadute', data.personal.overdue, '/attivita?bucket=overdue'],
+    ['In scadenza', data.personal.dueSoon, '/attivita?bucket=dueSoon'],
+    ['Checklist aperte', data.personal.openChecklists, '/checklist?scope=mine'],
   ] as const;
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3">
-        {personal.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-surface p-4">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-3xl font-semibold tabular-nums">{value}</dd>
-          </div>
+      <div className="grid grid-cols-2 gap-3">
+        {personal.map(([label, value, href]) => (
+          <StatLink key={label} label={label} value={value} href={href} />
         ))}
-      </dl>
+      </div>
       <section className="rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Ultime notifiche</h2>
@@ -139,12 +146,21 @@ function DashboardView({ data, groupTitle }: { data: Dashboard; groupTitle: stri
       {data.group ? (
         <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
           <h2 className="text-lg font-semibold">{groupTitle}</h2>
-          <dl className="grid grid-cols-2 gap-3">
-            <GroupStat label="Aperte" value={data.group.open} />
-            <GroupStat label="Scadute" value={data.group.overdue} />
-            <GroupStat label="Completate in 30 giorni" value={data.group.completedLast30Days} />
-            <GroupStat label="Checklist in corso" value={data.group.checklistsInProgress} />
-          </dl>
+          <div className="grid grid-cols-2 gap-3">
+            <StatLink label="Aperte" value={data.group.open} href="/attivita?bucket=open" />
+            <StatLink label="Scadute" value={data.group.overdue} href="/attivita?bucket=overdue" />
+            <StatLink
+              label="Completate in 30 giorni"
+              value={data.group.completedLast30Days}
+              href="/attivita?bucket=completedRecent"
+              quiet
+            />
+            <StatLink
+              label="Checklist in corso"
+              value={data.group.checklistsInProgress}
+              href="/checklist?scope=active"
+            />
+          </div>
           <div>
             <h3 className="text-sm font-medium">Assegnazioni aperte</h3>
             {data.group.assignments.length === 0 ? (
@@ -152,12 +168,14 @@ function DashboardView({ data, groupTitle }: { data: Dashboard; groupTitle: stri
             ) : (
               <ul className="mt-2 flex flex-col gap-2">
                 {data.group.assignments.map((person) => (
-                  <li
-                    key={person.userId}
-                    className="flex min-h-11 items-center justify-between gap-3"
-                  >
-                    <span>{person.fullName}</span>
-                    <span className="font-semibold tabular-nums">{person.openTasks}</span>
+                  <li key={person.userId}>
+                    <Link
+                      to={`/attivita?bucket=open&assigneeId=${person.userId}`}
+                      className={`flex min-h-11 items-center justify-between gap-3 rounded-xl border px-3 ${countTone(person.openTasks)}`}
+                    >
+                      <span>{person.fullName}</span>
+                      <span className="font-semibold tabular-nums">{person.openTasks}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -169,11 +187,24 @@ function DashboardView({ data, groupTitle }: { data: Dashboard; groupTitle: stri
   );
 }
 
-function GroupStat({ label, value }: { label: string; value: number }) {
+function StatLink({
+  label,
+  value,
+  href,
+  quiet = false,
+}: {
+  label: string;
+  value: number;
+  href: string;
+  quiet?: boolean;
+}) {
   return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-    </div>
+    <Link
+      to={href}
+      className={`flex min-h-24 flex-col justify-between rounded-2xl border p-4 ${countTone(value, quiet)}`}
+    >
+      <span className="text-sm">{label}</span>
+      <span className="mt-1 text-3xl font-semibold tabular-nums">{value}</span>
+    </Link>
   );
 }

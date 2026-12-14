@@ -8,7 +8,8 @@ import { auditStatement } from './audit';
 import { assertActiveTemplates, checklistLinkInsert } from './checklists';
 import { coordinatorIds, loadSubscriptionMap, noticeStatements, taskNotice } from './notifications';
 import { changed, placeholders } from './profiles';
-import { requireUser, type CurrentUser } from './session';
+import { requireAdmin, requireUser, type CurrentUser } from './session';
+import { loadSettings } from './settings';
 import type { AppEnv } from './types';
 
 const NOT_FOUND = 'Risorsa non trovata.';
@@ -110,6 +111,40 @@ export async function listTasks(c: Context<AppEnv>, query: TaskListQuery): Promi
   if (query.dueTo) {
     where.push('t.due_at <= ?');
     binds.push(Date.parse(query.dueTo));
+  }
+  if (query.bucket) {
+    const now = Date.now();
+    const open = "t.status IN ('todo', 'in_progress')";
+    if (query.bucket === 'assigned') {
+      where.push(open);
+      where.push(
+        'EXISTS (SELECT 1 FROM task_assignees bucket_assignee WHERE bucket_assignee.task_id = t.id AND bucket_assignee.user_id = ?)',
+      );
+      binds.push(user.id);
+    } else if (query.bucket === 'claimable') {
+      where.push("t.status = 'todo'");
+      where.push(
+        'NOT EXISTS (SELECT 1 FROM task_assignees bucket_assignee WHERE bucket_assignee.task_id = t.id)',
+      );
+    } else if (query.bucket === 'urgent') {
+      where.push(open);
+      where.push("t.priority = 'urgent'");
+    } else if (query.bucket === 'overdue') {
+      where.push(open);
+      where.push('t.due_at IS NOT NULL AND t.due_at < ?');
+      binds.push(now);
+    } else if (query.bucket === 'dueSoon') {
+      const settings = await loadSettings(c.env.DB);
+      where.push(open);
+      where.push('t.due_at IS NOT NULL AND t.due_at >= ? AND t.due_at <= ?');
+      binds.push(now, now + settings.dueSoonMs);
+    } else if (query.bucket === 'open') {
+      where.push(open);
+    } else {
+      where.push("t.status = 'completed'");
+      where.push('t.completed_at >= ?');
+      binds.push(now - 30 * 24 * 60 * 60 * 1000);
+    }
   }
   if (query.q && query.q.length > 0) {
     const pattern = likePattern(query.q);
@@ -401,6 +436,44 @@ export async function cancelTask(c: Context<AppEnv>, taskId: string): Promise<Ta
     auditAfterChange(db, actor.id, 'task.cancelled', current.id, now),
   ]);
   return readVisible(db, actor, current.id);
+}
+
+export async function purgeTask(c: Context<AppEnv>, taskId: string): Promise<void> {
+  const actor = await requireUser(c);
+  requireAdmin(actor);
+  const row = await c.env.DB.prepare('SELECT id, title FROM tasks WHERE id = ?')
+    .bind(taskId)
+    .first<{ id: string; title: string }>();
+  if (!row) {
+    throw new ApiError(404, 'not_found', NOT_FOUND);
+  }
+  const now = Date.now();
+  const db = c.env.DB;
+  const results = await db.batch([
+    db
+      .prepare(
+        `DELETE FROM notifications
+         WHERE resource_type = 'checklist_run'
+           AND resource_id IN (SELECT id FROM checklist_runs WHERE task_id = ?)`,
+      )
+      .bind(row.id),
+    db.prepare('DELETE FROM checklist_runs WHERE task_id = ?').bind(row.id),
+    db
+      .prepare(`DELETE FROM notifications WHERE resource_type = 'task' AND resource_id = ?`)
+      .bind(row.id),
+    db.prepare('DELETE FROM tasks WHERE id = ?').bind(row.id),
+    auditStatement(db, {
+      actorId: actor.id,
+      action: 'task.purged',
+      entityType: 'task',
+      entityId: row.id,
+      metadata: { title: row.title },
+      createdAt: now,
+    }),
+  ]);
+  if (changed(results[3]) === 0) {
+    throw new ApiError(404, 'not_found', NOT_FOUND);
+  }
 }
 
 export async function taskHistory(

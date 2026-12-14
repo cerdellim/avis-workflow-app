@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import {
   checklistListQuerySchema,
   createChecklistSchema,
+  runListQuerySchema,
   patchChecklistItemSchema,
   patchChecklistSchema,
   startChecklistRunSchema,
@@ -37,7 +38,9 @@ export function mountChecklists(app: Hono<AppEnv>): void {
   app.post('/api/checklist-templates/:id/runs', jsonBody(startChecklistRunSchema), async (c) =>
     c.json(await startRun(c, requireUuid(c.req.param('id')), c.req.valid('json')), 201),
   );
-  app.get('/api/checklist-runs', async (c) => c.json(await listRuns(c)));
+  app.get('/api/checklist-runs', queryOf(runListQuerySchema), async (c) =>
+    c.json(await listRuns(c, c.req.valid('query'))),
+  );
   app.get('/api/checklist-runs/:id', async (c) =>
     c.json(await getRun(c, requireUuid(c.req.param('id')))),
   );

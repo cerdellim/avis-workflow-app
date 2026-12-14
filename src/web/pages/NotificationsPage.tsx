@@ -63,7 +63,10 @@ export function NotificationsPage() {
       {list.data && list.data.items.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {list.data.items.map((item) => (
-            <li key={item.id} className="rounded-2xl border border-line bg-surface p-4">
+            <li
+              key={item.id}
+              className={`rounded-2xl border p-4 ${item.readAt === null ? 'border-brand bg-blue-50' : 'border-line bg-surface'}`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{item.title}</p>
@@ -95,9 +98,7 @@ export function NotificationsPage() {
                   >
                     Segna come letta
                   </button>
-                ) : (
-                  <p className="text-sm text-muted">Letta</p>
-                )}
+                ) : null}
               </div>
               <Link
                 to={item.path}

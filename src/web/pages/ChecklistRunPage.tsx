@@ -3,8 +3,14 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ChecklistItemResult, ChecklistRun } from '../../shared/checklists';
 import { api, errorMessage } from '../api';
+import {
+  ChecklistOutcomeBadge,
+  ChecklistResultBadge,
+  ChecklistRunBadge,
+  resultBorder,
+} from '../components/Badge';
 import { Banner, Field, dangerButton, primaryButton, secondaryButton } from '../components/Field';
-import { CHECKLIST_OUTCOME_LABEL, CHECKLIST_RESULT_LABEL, CHECKLIST_RUN_LABEL } from '../labels';
+import { CHECKLIST_RESULT_LABEL } from '../labels';
 
 const RESULTS: ChecklistItemResult[] = ['pending', 'compliant', 'non_compliant', 'not_applicable'];
 
@@ -52,14 +58,14 @@ export function ChecklistRunPage() {
       {run.isError ? <Banner message={errorMessage(run.error)} /> : null}
       {run.data ? (
         <article className="flex flex-col gap-4">
-          <div>
+          <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">{run.data.title}</h1>
-            <p className="mt-1 text-sm text-muted">
-              {CHECKLIST_RUN_LABEL[run.data.status]}
-              {run.data.outcome ? ` · ${CHECKLIST_OUTCOME_LABEL[run.data.outcome]}` : ''}
-              {run.data.taskTitle ? ` · ${run.data.taskTitle}` : ''}
-            </p>
-            {run.data.description ? <p className="mt-2">{run.data.description}</p> : null}
+            <span className="flex flex-wrap gap-1.5">
+              <ChecklistRunBadge status={run.data.status} />
+              {run.data.outcome ? <ChecklistOutcomeBadge outcome={run.data.outcome} /> : null}
+            </span>
+            {run.data.taskTitle ? <p className="text-sm text-muted">{run.data.taskTitle}</p> : null}
+            {run.data.description ? <p>{run.data.description}</p> : null}
           </div>
           <Banner message={error} />
           <ol className="flex flex-col gap-3">
@@ -136,7 +142,7 @@ function RunItem({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+      className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 ${resultBorder(item.result)}`}
       onSubmit={(event) => {
         event.preventDefault();
         setPending(true);
@@ -150,10 +156,15 @@ function RunItem({
           .finally(() => setPending(false));
       }}
     >
-      <div>
+      <div className="flex flex-col gap-1">
         <p className="font-medium">{item.label}</p>
-        <p className="text-sm text-muted">{item.required ? 'Obbligatoria' : 'Facoltativa'}</p>
-        {item.helpText ? <p className="mt-1 text-sm">{item.helpText}</p> : null}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <ChecklistResultBadge result={item.result} />
+          <span className="text-sm text-muted">
+            {item.required ? 'Obbligatoria' : 'Facoltativa'}
+          </span>
+        </span>
+        {item.helpText ? <p className="text-sm">{item.helpText}</p> : null}
       </div>
       <fieldset className="flex flex-col gap-1" disabled={locked}>
         <legend className="text-sm font-medium">Esito</legend>

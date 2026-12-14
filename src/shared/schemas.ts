@@ -185,6 +185,11 @@ export const taskListQuerySchema = z.strictObject({
   dueFrom: isoDateTimeSchema.optional(),
   dueTo: isoDateTimeSchema.optional(),
   q: z.string().trim().max(160, { error: 'Ricerca troppo lunga.' }).optional(),
+  bucket: z
+    .enum(['assigned', 'claimable', 'urgent', 'overdue', 'dueSoon', 'open', 'completedRecent'], {
+      error: 'Filtro non valido.',
+    })
+    .optional(),
   sort: z
     .enum(['dueAt', 'priority', 'createdAt', 'title', 'status'], {
       error: 'Ordinamento non valido.',
@@ -229,6 +234,12 @@ export const checklistListQuerySchema = z.strictObject({
   groupId: uuidSchema.optional(),
   status: checklistStatusSchema.optional(),
 });
+
+export const runListQuerySchema = z.strictObject({
+  scope: z.enum(['mine', 'active'], { error: 'Filtro non valido.' }).optional(),
+});
+
+export type RunListQuery = z.infer<typeof runListQuerySchema>;
 
 export const startChecklistRunSchema = z.strictObject({
   taskId: uuidSchema.nullable().optional(),

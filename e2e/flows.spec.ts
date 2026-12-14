@@ -45,12 +45,14 @@ test('coordinatore, volontario e amministratore svolgono attività e checklist',
   await page.getByRole('radio', { name: 'Conforme', exact: true }).check();
   await page.getByRole('button', { name: 'Salva la voce' }).click();
   await page.getByRole('button', { name: 'Concludi la checklist' }).click();
-  await expect(page.getByText('Completata · Conforme')).toBeVisible();
+  await expect(page.getByText('Completata', { exact: true })).toBeVisible();
+  await expect(page.getByText('Conforme', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: "Torna all'attività" }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Completa' })).toBeEnabled();
   await page.getByRole('button', { name: 'Completa' }).click();
-  await expect(page.getByText('Squadra A · Completata')).toBeVisible();
+  await expect(page.getByText('Squadra A')).toBeVisible();
+  await expect(page.getByText('Completata', { exact: true }).first()).toBeVisible();
   await logout(page);
 
   await login(page, 'ada@example.org', 'Ciao, Ada Admin');
@@ -59,7 +61,8 @@ test('coordinatore, volontario e amministratore svolgono attività e checklist',
   await page.getByRole('button', { name: 'Applica i filtri' }).click();
   await page.getByRole('link', { name: title }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByText('Squadra A · Completata')).toBeVisible();
+  await expect(page.getByText('Squadra A')).toBeVisible();
+  await expect(page.getByText('Completata', { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Registro', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Registro' })).toBeVisible();
   await page.getByRole('link', { name: 'Impostazioni', exact: true }).click();

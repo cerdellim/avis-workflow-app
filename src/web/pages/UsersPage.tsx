@@ -10,6 +10,7 @@ import {
   type PatchUserInput,
 } from '../../shared/schemas';
 import { api, errorMessage } from '../api';
+import { Modal } from '../components/Modal';
 import {
   Banner,
   Field,
@@ -19,7 +20,8 @@ import {
   secondaryButton,
   SelectField,
 } from '../components/Field';
-import { ROLE_LABEL, USER_STATUS_LABEL } from '../labels';
+import { UserStatusBadge } from '../components/Badge';
+import { ROLE_LABEL } from '../labels';
 
 type IssuedLink = { label: string; url: string };
 
@@ -95,105 +97,107 @@ export function UsersPage() {
         </div>
       ) : null}
       {creating ? (
-        <form
-          className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
-          noValidate
-          onSubmit={(event) => {
-            void form.handleSubmit(async (values) => {
-              setFormError(null);
-              setCopied(false);
-              try {
-                const created = await api<{ user: Profile; inviteUrl: string }>('/api/users', {
-                  method: 'POST',
-                  body: values,
-                });
-                setIssued({ label: `Invito per ${created.user.fullName}`, url: created.inviteUrl });
-                form.reset();
-                setCreating(false);
-                await queryClient.invalidateQueries({ queryKey: ['users'] });
-              } catch (error) {
-                setFormError(errorMessage(error));
-              }
-            })(event);
-          }}
-        >
-          <h2 className="text-lg font-semibold">Nuova persona</h2>
-          <Banner message={formError} />
-          <Field
-            id="new-user-name"
-            label="Nome e cognome"
-            autoComplete="name"
-            error={form.formState.errors.fullName?.message}
-            {...form.register('fullName')}
-          />
-          <Field
-            id="new-user-email"
-            label="Email"
-            type="email"
-            autoComplete="off"
-            inputMode="email"
-            error={form.formState.errors.email?.message}
-            {...form.register('email')}
-          />
-          <SelectField
-            id="new-user-role"
-            label="Ruolo"
-            error={form.formState.errors.role?.message}
-            {...form.register('role')}
+        <Modal label="Nuova persona" onClose={() => setCreating(false)}>
+          <form
+            className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4"
+            noValidate
+            onSubmit={(event) => {
+              void form.handleSubmit(async (values) => {
+                setFormError(null);
+                setCopied(false);
+                try {
+                  const created = await api<{ user: Profile; inviteUrl: string }>('/api/users', {
+                    method: 'POST',
+                    body: values,
+                  });
+                  setIssued({
+                    label: `Invito per ${created.user.fullName}`,
+                    url: created.inviteUrl,
+                  });
+                  form.reset();
+                  setCreating(false);
+                  await queryClient.invalidateQueries({ queryKey: ['users'] });
+                } catch (error) {
+                  setFormError(errorMessage(error));
+                }
+              })(event);
+            }}
           >
-            <option value="volunteer">Volontario</option>
-            <option value="coordinator">Coordinatore</option>
-            <option value="admin">Amministratore</option>
-          </SelectField>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm font-medium">Gruppi</legend>
-            {groups.data && groups.data.items.length === 0 ? (
-              <p className="text-sm text-muted">Nessun gruppo disponibile.</p>
-            ) : null}
-            {groups.data?.items.map((group) => (
-              <label key={group.id} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={selectedGroups.includes(group.id)}
-                  onChange={(event) => {
-                    const next = event.target.checked
-                      ? [...selectedGroups, group.id]
-                      : selectedGroups.filter((id) => id !== group.id);
-                    form.setValue('groupIds', next, { shouldValidate: true });
-                  }}
-                />
-                {group.name}
-              </label>
-            ))}
-          </fieldset>
-          <button type="submit" className={primaryButton} disabled={form.formState.isSubmitting}>
-            Crea l'invito
-          </button>
-        </form>
-      ) : (
-        <>
-          {users.isPending ? <p className="text-muted">Caricamento delle persone…</p> : null}
-          {users.isError ? <Banner message={errorMessage(users.error)} /> : null}
-          {users.data && users.data.items.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
-              Non ci sono persone.
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {users.data?.items.map((user) => (
-              <li key={user.id}>
-                <UserCard
-                  user={user}
-                  onIssued={(link) => {
-                    setCopied(false);
-                    setIssued(link);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+            <h2 className="text-lg font-semibold">Nuova persona</h2>
+            <Banner message={formError} />
+            <Field
+              id="new-user-name"
+              label="Nome e cognome"
+              autoComplete="name"
+              error={form.formState.errors.fullName?.message}
+              {...form.register('fullName')}
+            />
+            <Field
+              id="new-user-email"
+              label="Email"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              error={form.formState.errors.email?.message}
+              {...form.register('email')}
+            />
+            <SelectField
+              id="new-user-role"
+              label="Ruolo"
+              error={form.formState.errors.role?.message}
+              {...form.register('role')}
+            >
+              <option value="volunteer">Volontario</option>
+              <option value="coordinator">Coordinatore</option>
+              <option value="admin">Amministratore</option>
+            </SelectField>
+            <fieldset className="flex flex-col gap-1">
+              <legend className="text-sm font-medium">Gruppi</legend>
+              {groups.data && groups.data.items.length === 0 ? (
+                <p className="text-sm text-muted">Nessun gruppo disponibile.</p>
+              ) : null}
+              {groups.data?.items.map((group) => (
+                <label key={group.id} className="flex min-h-11 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedGroups.includes(group.id)}
+                    onChange={(event) => {
+                      const next = event.target.checked
+                        ? [...selectedGroups, group.id]
+                        : selectedGroups.filter((id) => id !== group.id);
+                      form.setValue('groupIds', next, { shouldValidate: true });
+                    }}
+                  />
+                  {group.name}
+                </label>
+              ))}
+            </fieldset>
+            <button type="submit" className={primaryButton} disabled={form.formState.isSubmitting}>
+              Crea l'invito
+            </button>
+          </form>
+        </Modal>
+      ) : null}
+      {users.isPending ? <p className="text-muted">Caricamento delle persone…</p> : null}
+      {users.isError ? <Banner message={errorMessage(users.error)} /> : null}
+      {users.data && users.data.items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
+          Non ci sono persone.
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-3">
+        {users.data?.items.map((user) => (
+          <li key={user.id}>
+            <UserCard
+              user={user}
+              onIssued={(link) => {
+                setCopied(false);
+                setIssued(link);
+              }}
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -222,10 +226,13 @@ function UserCard({ user, onIssued }: { user: Profile; onIssued: (link: IssuedLi
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <div>
-        <h2 className="text-lg font-semibold">{user.fullName}</h2>
+      <div className="flex flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">{user.fullName}</h2>
+          <UserStatusBadge status={user.status} />
+        </span>
         <p className="text-sm text-muted">
-          {user.email} · {ROLE_LABEL[user.role]} · {USER_STATUS_LABEL[user.status]}
+          {user.email} · {ROLE_LABEL[user.role]}
         </p>
         <p className="text-sm text-muted">
           {user.groups.length > 0

@@ -31,6 +31,16 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   cancelled: 'Annullata',
 };
 
+export const TASK_BUCKET_LABEL = {
+  assigned: 'Assegnate a te',
+  claimable: 'Da prendere in carico',
+  urgent: 'Urgenti aperte',
+  overdue: 'Scadute',
+  dueSoon: 'In scadenza',
+  open: 'Aperte',
+  completedRecent: 'Completate in 30 giorni',
+} as const;
+
 export const TASK_PRIORITY_LABEL: Record<TaskPriority, string> = {
   low: 'Bassa',
   normal: 'Normale',

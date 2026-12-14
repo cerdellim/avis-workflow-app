@@ -1,11 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { GroupRecord } from '../../shared/account';
 import type { ChecklistRunSummary, ChecklistTemplateSummary } from '../../shared/checklists';
 import { api, errorMessage } from '../api';
 import { Banner, Field, SelectField, primaryButton, secondaryButton } from '../components/Field';
-import { CHECKLIST_OUTCOME_LABEL, CHECKLIST_RUN_LABEL, CHECKLIST_STATUS_LABEL } from '../labels';
+import {
+  ChecklistOutcomeBadge,
+  ChecklistRunBadge,
+  ChecklistTemplateBadge,
+} from '../components/Badge';
+import { Modal } from '../components/Modal';
 import { useSession } from '../session';
 
 type DraftItem = { key: string; label: string; helpText: string; required: boolean };
@@ -16,9 +21,15 @@ export function ChecklistsPage() {
     queryKey: ['checklist-templates'],
     queryFn: () => api<{ items: ChecklistTemplateSummary[] }>('/api/checklist-templates'),
   });
+  const [params] = useSearchParams();
+  const scope = params.get('scope');
+  const runScope = scope === 'mine' || scope === 'active' ? scope : null;
   const runs = useQuery({
-    queryKey: ['checklist-runs'],
-    queryFn: () => api<{ items: ChecklistRunSummary[] }>('/api/checklist-runs'),
+    queryKey: ['checklist-runs', runScope ?? 'all'],
+    queryFn: () =>
+      api<{ items: ChecklistRunSummary[] }>(
+        runScope ? `/api/checklist-runs?scope=${runScope}` : '/api/checklist-runs',
+      ),
   });
   const [creating, setCreating] = useState(false);
   const canCreate = session.data?.role === 'admin' || session.data?.role === 'coordinator';
@@ -44,65 +55,82 @@ export function ChecklistsPage() {
         ) : null}
       </div>
       {creating ? (
-        <CreateTemplate
-          onCreated={() => {
-            setCreating(false);
-          }}
-        />
-      ) : (
-        <>
-          {templates.isPending ? <p className="text-muted">Caricamento dei modelli…</p> : null}
-          {templates.isError ? <Banner message={errorMessage(templates.error)} /> : null}
-          {templates.data && templates.data.items.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
-              Non ci sono checklist.
+        <Modal label="Nuova checklist" onClose={() => setCreating(false)}>
+          <CreateTemplate
+            onCreated={() => {
+              setCreating(false);
+            }}
+          />
+        </Modal>
+      ) : null}
+      <>
+        {templates.isPending ? <p className="text-muted">Caricamento dei modelli…</p> : null}
+        {templates.isError ? <Banner message={errorMessage(templates.error)} /> : null}
+        {templates.data && templates.data.items.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
+            Non ci sono checklist.
+          </p>
+        ) : null}
+        <ul className="flex flex-col gap-3">
+          {templates.data?.items.map((template) => (
+            <li key={template.id}>
+              <Link
+                to={`/checklist/modelli/${template.id}`}
+                className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
+              >
+                <span className="font-medium">{template.title}</span>
+                <ChecklistTemplateBadge status={template.status} />
+                <span className="text-sm text-muted">
+                  {template.groupName} · {template.itemCount}{' '}
+                  {template.itemCount === 1 ? 'voce' : 'voci'}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">
+            {runScope === 'mine'
+              ? 'Le tue esecuzioni in corso'
+              : runScope === 'active'
+                ? 'Esecuzioni in corso'
+                : 'Esecuzioni'}
+          </h2>
+          {runScope ? (
+            <p className="text-sm text-muted">
+              <Link to="/checklist" className="font-medium text-brand-strong underline">
+                Mostra tutte
+              </Link>
             </p>
           ) : null}
+          {runs.isPending ? (
+            <p className="text-sm text-muted">Caricamento delle esecuzioni…</p>
+          ) : null}
+          {runs.isError ? <Banner message={errorMessage(runs.error)} /> : null}
+          {runs.data && runs.data.items.length === 0 ? (
+            <p className="text-sm text-muted">Nessuna esecuzione.</p>
+          ) : null}
           <ul className="flex flex-col gap-3">
-            {templates.data?.items.map((template) => (
-              <li key={template.id}>
+            {runs.data?.items.map((run) => (
+              <li key={run.id}>
                 <Link
-                  to={`/checklist/modelli/${template.id}`}
-                  className="flex min-h-11 flex-col gap-1 rounded-2xl border border-line bg-surface p-4"
+                  to={`/checklist/esecuzioni/${run.id}`}
+                  className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
                 >
-                  <span className="font-medium">{template.title}</span>
-                  <span className="text-sm text-muted">
-                    {template.groupName} · {CHECKLIST_STATUS_LABEL[template.status]} ·{' '}
-                    {template.itemCount} {template.itemCount === 1 ? 'voce' : 'voci'}
+                  <span className="font-medium">{run.title}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    <ChecklistRunBadge status={run.status} />
+                    {run.outcome ? <ChecklistOutcomeBadge outcome={run.outcome} /> : null}
                   </span>
+                  {run.taskTitle ? (
+                    <span className="text-sm text-muted">{run.taskTitle}</span>
+                  ) : null}
                 </Link>
               </li>
             ))}
           </ul>
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">Esecuzioni</h2>
-            {runs.isPending ? (
-              <p className="text-sm text-muted">Caricamento delle esecuzioni…</p>
-            ) : null}
-            {runs.isError ? <Banner message={errorMessage(runs.error)} /> : null}
-            {runs.data && runs.data.items.length === 0 ? (
-              <p className="text-sm text-muted">Nessuna esecuzione.</p>
-            ) : null}
-            <ul className="flex flex-col gap-3">
-              {runs.data?.items.map((run) => (
-                <li key={run.id}>
-                  <Link
-                    to={`/checklist/esecuzioni/${run.id}`}
-                    className="flex min-h-11 flex-col gap-1 rounded-2xl border border-line bg-surface p-4"
-                  >
-                    <span className="font-medium">{run.title}</span>
-                    <span className="text-sm text-muted">
-                      {CHECKLIST_RUN_LABEL[run.status]}
-                      {run.outcome ? ` · ${CHECKLIST_OUTCOME_LABEL[run.outcome]}` : ''}
-                      {run.taskTitle ? ` · ${run.taskTitle}` : ''}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
+        </section>
+      </>
     </section>
   );
 }

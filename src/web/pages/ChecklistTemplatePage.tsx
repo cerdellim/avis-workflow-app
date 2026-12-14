@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { ChecklistTemplate, ChecklistTemplateStatus } from '../../shared/checklists';
 import { api, errorMessage } from '../api';
+import { ChecklistTemplateBadge } from '../components/Badge';
 import { Banner, Field, SelectField, secondaryButton } from '../components/Field';
-import { CHECKLIST_STATUS_LABEL } from '../labels';
 import { useSession } from '../session';
 import { ItemEditor, blankItem } from './ChecklistsPage';
 
@@ -35,9 +35,8 @@ function TemplateView({ template }: { template: ChecklistTemplate }) {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
       <h1 className="text-2xl font-semibold tracking-tight">{template.title}</h1>
-      <p className="text-sm text-muted">
-        {template.groupName} · {CHECKLIST_STATUS_LABEL[template.status]}
-      </p>
+      <ChecklistTemplateBadge status={template.status} />
+      <p className="text-sm text-muted">{template.groupName}</p>
       <p>{template.description ?? 'Nessuna descrizione.'}</p>
       <ol className="flex flex-col gap-2">
         {template.items.map((item) => (

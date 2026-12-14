@@ -5,8 +5,17 @@ import type { GroupRecord, MemberRecord } from '../../shared/account';
 import type { ChecklistTemplateSummary } from '../../shared/checklists';
 import type { TaskList, TaskPriority } from '../../shared/tasks';
 import { api, errorMessage } from '../api';
-import { Banner, Field, SelectField, primaryButton, secondaryButton } from '../components/Field';
-import { TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from '../labels';
+import {
+  Banner,
+  Field,
+  SelectField,
+  dangerButton,
+  primaryButton,
+  secondaryButton,
+} from '../components/Field';
+import { TaskBadges } from '../components/Badge';
+import { Modal } from '../components/Modal';
+import { TASK_BUCKET_LABEL, TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from '../labels';
 import { useSession } from '../session';
 import { formatRome, romeInputToIso } from '../time';
 
@@ -22,7 +31,14 @@ export function TasksPage() {
       api<TaskList>(params.size > 0 ? `/api/tasks?${params.toString()}` : '/api/tasks'),
   });
   const [creating, setCreating] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const canCreate = session.data?.role === 'admin' || session.data?.role === 'coordinator';
+  const bucket = params.get('bucket');
+  const bucketLabel =
+    bucket && bucket in TASK_BUCKET_LABEL
+      ? TASK_BUCKET_LABEL[bucket as keyof typeof TASK_BUCKET_LABEL]
+      : null;
   const filtersActive = [
     'status',
     'priority',
@@ -31,6 +47,7 @@ export function TasksPage() {
     'assigneeId',
     'dueFrom',
     'dueTo',
+    'bucket',
   ].some((key) => params.has(key));
 
   return (
@@ -51,70 +68,101 @@ export function TasksPage() {
         ) : null}
       </div>
       {creating ? (
-        <CreateTask
-          onCreated={async () => {
-            await queryClient.invalidateQueries({ queryKey: ['tasks'] });
-            setCreating(false);
-          }}
-        />
-      ) : (
-        <>
-          <FilterBar
-            params={params}
-            onApply={(next) => {
-              setParams(next);
+        <Modal label="Nuova attività" onClose={() => setCreating(false)}>
+          <CreateTask
+            onCreated={async () => {
+              await queryClient.invalidateQueries({ queryKey: ['tasks'] });
+              setCreating(false);
             }}
           />
-          {tasks.isPending ? <p className="text-muted">Caricamento delle attività…</p> : null}
-          {tasks.isError ? <Banner message={errorMessage(tasks.error)} /> : null}
-          {tasks.data && tasks.data.items.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
-              {filtersActive
-                ? 'Nessuna attività corrisponde alla ricerca.'
-                : 'Non ci sono attività.'}
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-3">
-            {tasks.data?.items.map((task) => (
-              <li key={task.id}>
-                <Link
-                  to={`/attivita/${task.id}`}
-                  className="flex min-h-11 flex-col gap-1 rounded-2xl border border-line bg-surface p-4"
-                >
-                  <span className="font-medium">{task.title}</span>
-                  <span className="text-sm text-muted">
-                    {task.groupName} · {TASK_STATUS_LABEL[task.status]} ·{' '}
-                    {TASK_PRIORITY_LABEL[task.priority]}
-                  </span>
-                  <span className="text-sm text-muted">
-                    {task.dueAt ? `Scadenza ${formatRome(task.dueAt)}` : 'Nessuna scadenza'}
-                    {task.assignees.length > 0
-                      ? ` · ${task.assignees.map((person) => person.fullName).join(', ')}`
-                      : ''}
-                  </span>
-                  {task.checklists.length > 0 ? (
-                    <span className="text-sm text-muted">
-                      Checklist: {task.checklists.map((checklist) => checklist.title).join(', ')}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {tasks.data && tasks.data.total > tasks.data.pageSize ? (
-            <Pager
-              page={tasks.data.page}
-              pageSize={tasks.data.pageSize}
-              total={tasks.data.total}
-              onPage={(page) => {
-                const next = new URLSearchParams(params);
-                next.set('page', String(page));
-                setParams(next);
-              }}
-            />
-          ) : null}
-        </>
-      )}
+        </Modal>
+      ) : null}
+      <FilterBar
+        params={params}
+        onApply={(next) => {
+          setParams(next);
+        }}
+      />
+      {bucketLabel ? (
+        <p className="text-sm text-muted">
+          Filtro attivo: {bucketLabel}.{' '}
+          <Link to="/attivita" className="font-medium text-brand-strong underline">
+            Mostra tutte
+          </Link>
+        </p>
+      ) : null}
+      {tasks.isPending ? <p className="text-muted">Caricamento delle attività…</p> : null}
+      {tasks.isError ? <Banner message={errorMessage(tasks.error)} /> : null}
+      <Banner message={cancelError} />
+      {tasks.data && tasks.data.items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line bg-surface p-4 text-muted">
+          {filtersActive ? 'Nessuna attività corrisponde alla ricerca.' : 'Non ci sono attività.'}
+        </p>
+      ) : null}
+      <ul className="flex flex-col gap-3">
+        {tasks.data?.items.map((task) => (
+          <li
+            key={task.id}
+            className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+          >
+            <Link to={`/attivita/${task.id}`} className="flex min-h-11 flex-col gap-2">
+              <span className="font-medium">{task.title}</span>
+              <TaskBadges status={task.status} priority={task.priority} dueAt={task.dueAt} />
+              <span className="text-sm text-muted">
+                {task.groupName}
+                {task.dueAt ? ` · ${formatRome(task.dueAt)}` : ''}
+                {task.assignees.length > 0
+                  ? ` · ${task.assignees.map((person) => person.fullName).join(', ')}`
+                  : ''}
+              </span>
+              {task.checklists.length > 0 ? (
+                <span className="text-sm text-muted">
+                  Checklist: {task.checklists.map((checklist) => checklist.title).join(', ')}
+                </span>
+              ) : null}
+            </Link>
+            {canCreate && (task.status === 'todo' || task.status === 'in_progress') ? (
+              <button
+                type="button"
+                className={`${dangerButton} self-start`}
+                disabled={cancelling === task.id}
+                onClick={() => {
+                  if (!window.confirm('Cancellare questa attività? Non si può riaprire.')) {
+                    return;
+                  }
+                  setCancelling(task.id);
+                  setCancelError(null);
+                  void api(`/api/tasks/${task.id}/cancel`, { method: 'POST', body: {} })
+                    .then(async () => {
+                      await queryClient.invalidateQueries({ queryKey: ['tasks'] });
+                      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+                    })
+                    .catch((reason: unknown) => {
+                      setCancelError(errorMessage(reason));
+                    })
+                    .finally(() => {
+                      setCancelling(null);
+                    });
+                }}
+              >
+                Cancella
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {tasks.data && tasks.data.total > tasks.data.pageSize ? (
+        <Pager
+          page={tasks.data.page}
+          pageSize={tasks.data.pageSize}
+          total={tasks.data.total}
+          onPage={(page) => {
+            const next = new URLSearchParams(params);
+            next.set('page', String(page));
+            setParams(next);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
@@ -314,6 +362,12 @@ function FilterBar({
         const next = new URLSearchParams();
         for (const key of ['status', 'priority', 'q']) {
           const value = String(form.get(key) ?? '').trim();
+          if (value) {
+            next.set(key, value);
+          }
+        }
+        for (const key of ['bucket', 'assigneeId']) {
+          const value = params.get(key);
           if (value) {
             next.set(key, value);
           }

@@ -428,6 +428,27 @@ describe('attività e dashboard', () => {
       claimedBy: coordinatorId,
     });
   });
+
+  it("l'amministratore elimina fisicamente un'attività", async () => {
+    const created = await call('/api/tasks', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: taskBody({ title: 'Da buttare', assigneeIds: [volunteerId] }),
+    });
+    const id = idOf(await created.json());
+    expect(
+      (await call(`/api/tasks/${id}`, { method: 'DELETE', cookie: volunteerCookie })).status,
+    ).toBe(403);
+    expect(
+      (await call(`/api/tasks/${id}`, { method: 'DELETE', cookie: coordinatorCookie })).status,
+    ).toBe(403);
+    const removed = await call(`/api/tasks/${id}`, { method: 'DELETE', cookie: adminCookie });
+    expect(removed.status).toBe(204);
+    expect((await call(`/api/tasks/${id}`, { cookie: adminCookie })).status).toBe(404);
+    expect((await call(`/api/tasks/${id}`, { method: 'DELETE', cookie: adminCookie })).status).toBe(
+      404,
+    );
+  });
 });
 
 type TaskBody = { id: string; title: string; status: string; groupId: string };

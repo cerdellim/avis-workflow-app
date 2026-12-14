@@ -5,6 +5,7 @@ import { jsonBody, queryOf, requireUuid } from '../http';
 import {
   cancelTask,
   claimTask,
+  purgeTask,
   completeTask,
   createTask,
   getTask,
@@ -46,4 +47,8 @@ export function mountTasks(app: Hono<AppEnv>): void {
   app.post('/api/tasks/:id/cancel', async (c) =>
     c.json(await cancelTask(c, requireUuid(c.req.param('id')))),
   );
+  app.delete('/api/tasks/:id', async (c) => {
+    await purgeTask(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
 }

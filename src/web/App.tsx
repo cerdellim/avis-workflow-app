@@ -14,6 +14,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { TaskDetailPage } from './pages/TaskDetailPage';
+import { TaskPurgePage } from './pages/TaskPurgePage';
 import { TasksPage } from './pages/TasksPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -47,6 +48,7 @@ export function App() {
               <Route path="gruppi" element={<GroupsPage />} />
               <Route path="registro" element={<AuditPage />} />
               <Route path="impostazioni" element={<SettingsPage />} />
+              <Route path="impostazioni/pulizia" element={<TaskPurgePage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

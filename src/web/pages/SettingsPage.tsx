@@ -2,10 +2,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import type { SettingsRecord } from '../../shared/admin';
 import { patchSettingsSchema, type PatchSettingsInput } from '../../shared/schemas';
 import { api, errorMessage } from '../api';
-import { Banner, Field, Note, primaryButton, secondaryButton } from '../components/Field';
+import {
+  Banner,
+  Field,
+  Note,
+  dangerButton,
+  primaryButton,
+  secondaryButton,
+} from '../components/Field';
 
 export function SettingsPage() {
   const queryClient = useQueryClient();
@@ -85,6 +93,16 @@ export function SettingsPage() {
           </button>
         </form>
       ) : null}
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 className="text-lg font-semibold">Pulizia</h2>
+        <p className="text-sm text-muted">
+          Toglie un'attività dal database quando è stata creata per errore. Le esecuzioni di
+          checklist e le notifiche collegate spariscono con lei.
+        </p>
+        <Link to="/amministrazione/impostazioni/pulizia" className={`${dangerButton} self-start`}>
+          Apri la pulizia
+        </Link>
+      </section>
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-lg font-semibold">Copie</h2>
         <p className="text-sm text-muted">
