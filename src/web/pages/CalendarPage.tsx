@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { GroupRecord, MemberRecord } from '../../shared/account';
@@ -58,31 +59,33 @@ export function CalendarPage() {
 
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Calendario</h1>
-          <p className="mt-1 text-sm text-muted">
-            Scadenze dei gruppi a cui hai accesso, in orario di Roma.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className={secondaryButton}
-            onClick={() => setCursor((current) => shiftMonth(current, -1))}
-          >
-            Mese precedente
-          </button>
-          <button
-            type="button"
-            className={secondaryButton}
-            onClick={() => setCursor((current) => shiftMonth(current, 1))}
-          >
-            Mese successivo
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Calendario</h1>
+        <p className="mt-1 text-sm text-muted">
+          Scadenze dei gruppi a cui hai accesso, in orario di Roma.
+        </p>
       </div>
-      <h2 className="text-lg font-semibold capitalize">{monthLabel(cursor.year, cursor.month)}</h2>
+      <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-4">
+        <button
+          type="button"
+          aria-label="Mese precedente"
+          className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-white"
+          onClick={() => setCursor((current) => shiftMonth(current, -1))}
+        >
+          <ChevronLeft aria-hidden="true" size={24} />
+        </button>
+        <h2 className="text-center text-2xl font-semibold tracking-tight capitalize">
+          {monthLabel(cursor.year, cursor.month)}
+        </h2>
+        <button
+          type="button"
+          aria-label="Mese successivo"
+          className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-white"
+          onClick={() => setCursor((current) => shiftMonth(current, 1))}
+        >
+          <ChevronRight aria-hidden="true" size={24} />
+        </button>
+      </div>
       {session.data?.role === 'admin' ? (
         <div className="flex flex-col gap-2">
           <button
