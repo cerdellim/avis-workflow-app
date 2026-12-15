@@ -1,15 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { ChecklistTemplate, ChecklistTemplateStatus } from '../../shared/checklists';
 import { api, errorMessage } from '../api';
 import { ChecklistTemplateBadge } from '../components/Badge';
 import { Banner, Field, SelectField, secondaryButton } from '../components/Field';
+import { PurgeButton } from '../components/PurgeButton';
 import { useSession } from '../session';
 import { ItemEditor, blankItem } from './ChecklistsPage';
 
 export function ChecklistTemplatePage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const session = useSession();
   const template = useQuery({
     queryKey: ['checklist-template', id],
@@ -27,6 +29,16 @@ export function ChecklistTemplatePage() {
       {template.isError ? <Banner message={errorMessage(template.error)} /> : null}
       {template.data && !canEdit ? <TemplateView template={template.data} /> : null}
       {template.data && canEdit ? <TemplateEditor template={template.data} /> : null}
+      {template.data && session.data?.role === 'admin' ? (
+        <PurgeButton
+          confirm={`Eliminare definitivamente «${template.data.title}» dal database? Il modello, le voci, i collegamenti alle attività e le esecuzioni spariscono.`}
+          path={`/api/checklist-templates/${template.data.id}`}
+          keys={[['checklist-templates'], ['checklist-runs'], ['tasks']]}
+          onDone={() => {
+            void navigate('/checklist');
+          }}
+        />
+      ) : null}
     </section>
   );
 }

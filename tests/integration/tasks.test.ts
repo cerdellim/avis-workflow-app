@@ -449,6 +449,109 @@ describe('attività e dashboard', () => {
       404,
     );
   });
+
+  it("l'amministratore elimina fisicamente le altre entità", async () => {
+    const group = await jsonOf(
+      await call('/api/groups', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: { name: 'Gruppo da buttare', description: '' },
+      }),
+    );
+    const groupId = idOf(group);
+    const disposable = await person('Olmo Oltre', 'olmo@example.org', 'volunteer', [groupId]);
+    const template = await jsonOf(
+      await call('/api/checklist-templates', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          title: 'Modello da buttare',
+          description: '',
+          groupId,
+          items: [{ label: 'Voce', helpText: '', required: true }],
+        },
+      }),
+    );
+    const templateId = idOf(template);
+    const run = await jsonOf(
+      await call(`/api/checklist-templates/${templateId}/runs`, {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {},
+      }),
+    );
+    const runId = idOf(run);
+    const rule = await jsonOf(
+      await call('/api/recurrences', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: {
+          title: 'Regola da buttare',
+          description: '',
+          groupId,
+          assigneeIds: [],
+          priority: 'normal',
+          frequency: 'daily',
+          intervalCount: 1,
+          localTime: '09:00',
+          startsOn: '2026-12-01',
+        },
+      }),
+    );
+    const ruleId = idOf(rule);
+    const task = await jsonOf(
+      await call('/api/tasks', {
+        method: 'POST',
+        cookie: adminCookie,
+        body: taskBody({ title: 'Attività del gruppo da buttare', groupId }),
+      }),
+    );
+    const taskId = idOf(task);
+
+    expect(
+      (await call(`/api/groups/${groupId}`, { method: 'DELETE', cookie: volunteerCookie })).status,
+    ).toBe(403);
+    expect(
+      (await call(`/api/users/${disposable.id}`, { method: 'DELETE', cookie: volunteerCookie }))
+        .status,
+    ).toBe(403);
+
+    const me = await jsonOf(await call('/api/auth/me', { cookie: adminCookie }));
+    expect(
+      (await call(`/api/users/${idOf(me)}`, { method: 'DELETE', cookie: adminCookie })).status,
+    ).toBe(409);
+
+    expect(
+      (await call(`/api/checklist-runs/${runId}`, { method: 'DELETE', cookie: adminCookie }))
+        .status,
+    ).toBe(204);
+    expect((await call(`/api/checklist-runs/${runId}`, { cookie: adminCookie })).status).toBe(404);
+    expect(
+      (
+        await call(`/api/checklist-templates/${templateId}`, {
+          method: 'DELETE',
+          cookie: adminCookie,
+        })
+      ).status,
+    ).toBe(204);
+    expect(
+      (await call(`/api/recurrences/${ruleId}`, { method: 'DELETE', cookie: adminCookie })).status,
+    ).toBe(204);
+    expect(
+      (await call(`/api/users/${disposable.id}`, { method: 'DELETE', cookie: adminCookie })).status,
+    ).toBe(204);
+    expect((await call(`/api/users/${disposable.id}`, { cookie: adminCookie })).status).toBe(404);
+
+    const removedGroup = await call(`/api/groups/${groupId}`, {
+      method: 'DELETE',
+      cookie: adminCookie,
+    });
+    expect(removedGroup.status).toBe(204);
+    expect((await call(`/api/tasks/${taskId}`, { cookie: adminCookie })).status).toBe(404);
+    const groups = await jsonOf(await call('/api/groups', { cookie: adminCookie }));
+    const names = (groups as { items: { name: string }[] }).items.map((item) => item.name);
+    expect(names).not.toContain('Gruppo da buttare');
+  });
 });
 
 type TaskBody = { id: string; title: string; status: string; groupId: string };

@@ -20,6 +20,7 @@ import {
   secondaryButton,
 } from '../components/Field';
 import { GroupStatusBadge } from '../components/Badge';
+import { PurgeButton } from '../components/PurgeButton';
 
 export function GroupsPage() {
   const queryClient = useQueryClient();
@@ -40,7 +41,8 @@ export function GroupsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Gruppi</h1>
           <p className="mt-1 text-sm text-muted">
-            Un gruppo archiviato resta nello storico e non si cancella.
+            Un gruppo archiviato resta nello storico. Eliminarlo dal database toglie anche le sue
+            attività, checklist e regole.
           </p>
         </div>
         <button
@@ -250,6 +252,18 @@ function GroupCard({ group }: { group: GroupRecord }) {
             Ripristina
           </button>
         )}
+        <PurgeButton
+          confirm={`Eliminare definitivamente il gruppo «${group.name}» dal database? Spariscono anche le attività, le checklist, le regole e le esecuzioni di quel gruppo. Le persone restano.`}
+          path={`/api/groups/${group.id}`}
+          keys={[
+            ['groups'],
+            ['tasks'],
+            ['dashboard'],
+            ['checklist-templates'],
+            ['checklist-runs'],
+            ['recurrences'],
+          ]}
+        />
       </div>
       {open ? <MembersEditor groupId={group.id} /> : null}
     </article>

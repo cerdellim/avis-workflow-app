@@ -15,6 +15,7 @@ import {
   updateUser,
 } from '../directory-service';
 import { jsonBody, requireUuid } from '../http';
+import { purgeGroup, purgeUser } from '../purge';
 import {
   createUserSchema,
   groupSchema,
@@ -45,6 +46,10 @@ export function mountDirectory(app: Hono<AppEnv>): void {
   app.post('/api/users/:id/enable', async (c) =>
     c.json(await enableUser(c, requireUuid(c.req.param('id')))),
   );
+  app.delete('/api/users/:id', async (c) => {
+    await purgeUser(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
 
   app.get('/api/groups', async (c) => c.json(await listGroups(c)));
   app.post('/api/groups', jsonBody(groupSchema), async (c) =>
@@ -59,4 +64,8 @@ export function mountDirectory(app: Hono<AppEnv>): void {
   app.put('/api/groups/:id/members', jsonBody(membersSchema), async (c) =>
     c.json(await replaceMembers(c, requireUuid(c.req.param('id')), c.req.valid('json').userIds)),
   );
+  app.delete('/api/groups/:id', async (c) => {
+    await purgeGroup(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
 }

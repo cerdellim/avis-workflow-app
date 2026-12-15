@@ -15,6 +15,7 @@ import {
 } from '../components/Field';
 import { TaskBadges } from '../components/Badge';
 import { Modal } from '../components/Modal';
+import { PurgeButton } from '../components/PurgeButton';
 import { TASK_BUCKET_LABEL, TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from '../labels';
 import { useSession } from '../session';
 import { formatRome, romeInputToIso } from '../time';
@@ -147,6 +148,13 @@ export function TasksPage() {
               >
                 Cancella
               </button>
+            ) : null}
+            {session.data?.role === 'admin' ? (
+              <PurgeButton
+                confirm={`Eliminare definitivamente «${task.title}» dal database? L'attività, le esecuzioni di checklist collegate e le notifiche spariscono.`}
+                path={`/api/tasks/${task.id}`}
+                keys={[['tasks'], ['dashboard'], ['checklist-runs'], ['notifications']]}
+              />
             ) : null}
           </li>
         ))}

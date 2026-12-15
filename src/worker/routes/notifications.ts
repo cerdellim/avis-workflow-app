@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { pushSubscriptionSchema } from '../../shared/schemas';
 import { jsonBody, requireUuid } from '../http';
+import { purgeNotification } from '../purge';
 import {
   deletePushSubscription,
   listNotifications,
@@ -17,6 +18,10 @@ export function mountNotifications(app: Hono<AppEnv>): void {
   app.post('/api/notifications/:id/read', async (c) =>
     c.json(await markNotificationRead(c, requireUuid(c.req.param('id')))),
   );
+  app.delete('/api/notifications/:id', async (c) => {
+    await purgeNotification(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
   app.get('/api/push/vapid-public-key', async (c) => c.json(await vapidPublicKey(c)));
   app.post('/api/push/subscriptions', jsonBody(pushSubscriptionSchema), async (c) =>
     c.json(await savePushSubscription(c, c.req.valid('json')), 201),

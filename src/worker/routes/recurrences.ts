@@ -15,6 +15,7 @@ import {
   suspendRecurrence,
   updateRecurrence,
 } from '../recurrences';
+import { purgeRecurrence } from '../purge';
 import { requireAdmin, requireUser } from '../session';
 import { runTick, vapidOptions } from '../tick';
 import type { AppEnv } from '../types';
@@ -36,6 +37,10 @@ export function mountRecurrences(app: Hono<AppEnv>): void {
   app.post('/api/recurrences/:id/resume', async (c) =>
     c.json(await resumeRecurrence(c, requireUuid(c.req.param('id')))),
   );
+  app.delete('/api/recurrences/:id', async (c) => {
+    await purgeRecurrence(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
   app.get('/api/calendar', queryOf(calendarQuerySchema), async (c) =>
     c.json(await loadCalendar(c, c.req.valid('query'))),
   );

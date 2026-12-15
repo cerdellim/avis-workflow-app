@@ -20,6 +20,7 @@ import {
   updateTemplate,
 } from '../checklists';
 import { jsonBody, queryOf, requireUuid } from '../http';
+import { purgeRun, purgeTemplate } from '../purge';
 import type { AppEnv } from '../types';
 
 export function mountChecklists(app: Hono<AppEnv>): void {
@@ -35,6 +36,10 @@ export function mountChecklists(app: Hono<AppEnv>): void {
   app.patch('/api/checklist-templates/:id', jsonBody(patchChecklistSchema), async (c) =>
     c.json(await updateTemplate(c, requireUuid(c.req.param('id')), c.req.valid('json'))),
   );
+  app.delete('/api/checklist-templates/:id', async (c) => {
+    await purgeTemplate(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
   app.post('/api/checklist-templates/:id/runs', jsonBody(startChecklistRunSchema), async (c) =>
     c.json(await startRun(c, requireUuid(c.req.param('id')), c.req.valid('json')), 201),
   );
@@ -63,4 +68,8 @@ export function mountChecklists(app: Hono<AppEnv>): void {
   app.post('/api/checklist-runs/:id/cancel', async (c) =>
     c.json(await cancelRun(c, requireUuid(c.req.param('id')))),
   );
+  app.delete('/api/checklist-runs/:id', async (c) => {
+    await purgeRun(c, requireUuid(c.req.param('id')));
+    return c.body(null, 204);
+  });
 }

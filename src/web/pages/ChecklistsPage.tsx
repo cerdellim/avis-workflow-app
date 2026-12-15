@@ -11,6 +11,7 @@ import {
   ChecklistTemplateBadge,
 } from '../components/Badge';
 import { Modal } from '../components/Modal';
+import { PurgeButton } from '../components/PurgeButton';
 import { useSession } from '../session';
 
 type DraftItem = { key: string; label: string; helpText: string; required: boolean };
@@ -73,10 +74,13 @@ export function ChecklistsPage() {
         ) : null}
         <ul className="flex flex-col gap-3">
           {templates.data?.items.map((template) => (
-            <li key={template.id}>
+            <li
+              key={template.id}
+              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+            >
               <Link
                 to={`/checklist/modelli/${template.id}`}
-                className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
+                className="flex min-h-11 flex-col gap-2"
               >
                 <span className="font-medium">{template.title}</span>
                 <ChecklistTemplateBadge status={template.status} />
@@ -85,6 +89,13 @@ export function ChecklistsPage() {
                   {template.itemCount === 1 ? 'voce' : 'voci'}
                 </span>
               </Link>
+              {session.data?.role === 'admin' ? (
+                <PurgeButton
+                  confirm={`Eliminare definitivamente «${template.title}» dal database? Il modello, le voci, i collegamenti alle attività e le esecuzioni spariscono.`}
+                  path={`/api/checklist-templates/${template.id}`}
+                  keys={[['checklist-templates'], ['checklist-runs'], ['tasks']]}
+                />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -112,10 +123,13 @@ export function ChecklistsPage() {
           ) : null}
           <ul className="flex flex-col gap-3">
             {runs.data?.items.map((run) => (
-              <li key={run.id}>
+              <li
+                key={run.id}
+                className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
+              >
                 <Link
                   to={`/checklist/esecuzioni/${run.id}`}
-                  className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
+                  className="flex min-h-11 flex-col gap-2"
                 >
                   <span className="font-medium">{run.title}</span>
                   <span className="flex flex-wrap gap-1.5">
@@ -126,6 +140,13 @@ export function ChecklistsPage() {
                     <span className="text-sm text-muted">{run.taskTitle}</span>
                   ) : null}
                 </Link>
+                {session.data?.role === 'admin' ? (
+                  <PurgeButton
+                    confirm={`Eliminare definitivamente l'esecuzione «${run.title}» dal database? Le voci di questa esecuzione spariscono. Il modello resta.`}
+                    path={`/api/checklist-runs/${run.id}`}
+                    keys={[['checklist-runs'], ['tasks'], ['notifications']]}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

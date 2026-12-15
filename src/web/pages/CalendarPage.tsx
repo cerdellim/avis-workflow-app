@@ -14,6 +14,7 @@ import { api, errorMessage } from '../api';
 import { Banner, Field, SelectField, primaryButton, secondaryButton } from '../components/Field';
 import { Badge, TaskBadges } from '../components/Badge';
 import { Modal } from '../components/Modal';
+import { PurgeButton } from '../components/PurgeButton';
 import { useSession } from '../session';
 import { formatLocalDate } from '../time';
 
@@ -154,6 +155,7 @@ export function CalendarPage() {
 }
 
 function Rules() {
+  const session = useSession();
   const queryClient = useQueryClient();
   const rules = useQuery({
     queryKey: ['recurrences'],
@@ -257,6 +259,13 @@ function Rules() {
                 Modifica
               </button>
               <RuleState rule={rule} onChanged={refresh} />
+              {session.data?.role === 'admin' ? (
+                <PurgeButton
+                  confirm={`Eliminare definitivamente la regola «${rule.title}» dal database? Le attività già create restano, senza più il legame con la regola.`}
+                  path={`/api/recurrences/${rule.id}`}
+                  keys={[['recurrences'], ['calendar'], ['tasks']]}
+                />
+              ) : null}
             </div>
           </li>
         ))}

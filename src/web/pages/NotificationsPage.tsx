@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { NotificationList } from '../../shared/notifications';
 import { api, errorMessage } from '../api';
 import { Banner, primaryButton, secondaryButton } from '../components/Field';
+import { PurgeButton } from '../components/PurgeButton';
 import { devicePushEnabled, disableDevicePush, enableDevicePush } from '../push';
 import { formatRome } from '../time';
 
@@ -100,12 +101,20 @@ export function NotificationsPage() {
                   </button>
                 ) : null}
               </div>
-              <Link
-                to={item.path}
-                className="mt-3 inline-flex min-h-11 items-center font-medium underline"
-              >
-                Apri
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Link
+                  to={item.path}
+                  className="inline-flex min-h-11 items-center font-medium underline"
+                >
+                  Apri
+                </Link>
+                <PurgeButton
+                  label="Elimina"
+                  confirm={`Eliminare la notifica «${item.title}»? Sparisce dal tuo elenco.`}
+                  path={`/api/notifications/${item.id}`}
+                  keys={[['notifications'], ['dashboard']]}
+                />
+              </div>
             </li>
           ))}
         </ul>

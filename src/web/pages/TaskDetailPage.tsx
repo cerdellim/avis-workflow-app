@@ -14,6 +14,7 @@ import {
   secondaryButton,
 } from '../components/Field';
 import { ChecklistOutcomeBadge, ChecklistRunBadge, TaskBadges } from '../components/Badge';
+import { PurgeButton } from '../components/PurgeButton';
 import { TASK_ACTION_LABEL, TASK_PRIORITY_LABEL } from '../labels';
 import { useSession } from '../session';
 import { formatLocalDate, formatRome, isoToRomeInput, romeInputToIso } from '../time';
@@ -213,6 +214,16 @@ export function TaskDetailPage() {
               >
                 Annulla
               </button>
+            ) : null}
+            {session.data?.role === 'admin' ? (
+              <PurgeButton
+                confirm={`Eliminare definitivamente «${task.data.title}» dal database? L'attività, le esecuzioni di checklist collegate e le notifiche spariscono.`}
+                path={`/api/tasks/${task.data.id}`}
+                keys={[['tasks'], ['dashboard'], ['checklist-runs'], ['notifications']]}
+                onDone={() => {
+                  void navigate('/attivita');
+                }}
+              />
             ) : null}
           </div>
         </article>

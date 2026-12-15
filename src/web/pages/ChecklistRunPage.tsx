@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { ChecklistItemResult, ChecklistRun } from '../../shared/checklists';
 import { api, errorMessage } from '../api';
 import {
@@ -11,11 +11,15 @@ import {
 } from '../components/Badge';
 import { Banner, Field, dangerButton, primaryButton, secondaryButton } from '../components/Field';
 import { CHECKLIST_RESULT_LABEL } from '../labels';
+import { PurgeButton } from '../components/PurgeButton';
+import { useSession } from '../session';
 
 const RESULTS: ChecklistItemResult[] = ['pending', 'compliant', 'non_compliant', 'not_applicable'];
 
 export function ChecklistRunPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const session = useSession();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -108,6 +112,16 @@ export function ChecklistRunPage() {
                 Annulla l'esecuzione
               </button>
             </div>
+          ) : null}
+          {session.data?.role === 'admin' ? (
+            <PurgeButton
+              confirm={`Eliminare definitivamente l'esecuzione «${run.data.title}» dal database? Le voci di questa esecuzione spariscono. Il modello resta.`}
+              path={`/api/checklist-runs/${run.data.id}`}
+              keys={[['checklist-runs'], ['tasks'], ['notifications']]}
+              onDone={() => {
+                void navigate('/checklist');
+              }}
+            />
           ) : null}
           {run.data.taskId ? (
             <Link

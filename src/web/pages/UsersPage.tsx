@@ -22,6 +22,8 @@ import {
 } from '../components/Field';
 import { UserStatusBadge } from '../components/Badge';
 import { ROLE_LABEL } from '../labels';
+import { PurgeButton } from '../components/PurgeButton';
+import { useSession } from '../session';
 
 type IssuedLink = { label: string; url: string };
 
@@ -203,6 +205,7 @@ export function UsersPage() {
 }
 
 function UserCard({ user, onIssued }: { user: Profile; onIssued: (link: IssuedLink) => void }) {
+  const session = useSession();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -319,6 +322,13 @@ function UserCard({ user, onIssued }: { user: Profile; onIssued: (link: IssuedLi
             Riattiva
           </button>
         )}
+        {session.data && session.data.id !== user.id ? (
+          <PurgeButton
+            confirm={`Eliminare definitivamente «${user.fullName}» dal database? La persona non potrà più accedere. Attività e checklist restano, con il tuo nome al posto del suo dove il riferimento è obbligatorio.`}
+            path={`/api/users/${user.id}`}
+            keys={[['users'], ['groups'], ['tasks']]}
+          />
+        ) : null}
       </div>
       <button
         type="button"

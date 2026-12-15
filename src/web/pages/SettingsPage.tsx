@@ -96,8 +96,8 @@ export function SettingsPage() {
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-lg font-semibold">Pulizia</h2>
         <p className="text-sm text-muted">
-          Toglie un'attività dal database quando è stata creata per errore. Le esecuzioni di
-          checklist e le notifiche collegate spariscono con lei.
+          Da qui cerchi un'attività e la togli dal database. Persone, gruppi, checklist, regole e
+          notifiche si eliminano dalla loro pagina, con il pulsante «Elimina dal database».
         </p>
         <Link to="/amministrazione/impostazioni/pulizia" className={`${dangerButton} self-start`}>
           Apri la pulizia
